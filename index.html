@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viaje en RV · Florida Keys 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --deep:#0a3d4a;      /* azul profundo del Atlántico */
+    --teal:#1789a6;      /* turquesa Cayos */
+    --aqua:#5fd0d8;      /* agua somera */
+    --sand:#f6efe2;      /* arena */
+    --coral:#ff7a59;     /* coral / atardecer */
+    --sun:#ffc24b;       /* sol */
+    --ink:#10262b;       /* texto */
+    --muted:#5e7479;
+    --line:#d9cfbd;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Helvetica Neue',Arial,sans-serif;
+    background:var(--sand);color:var(--ink);
+    line-height:1.55;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+
+  /* ---- HERO ---- */
+  header{
+    background:linear-gradient(160deg,var(--deep) 0%,var(--teal) 60%,var(--aqua) 100%);
+    color:#fff;padding:64px 0 56px;position:relative;overflow:hidden;
+  }
+  header::after{
+    content:"";position:absolute;left:0;right:0;bottom:-1px;height:48px;
+    background:radial-gradient(circle at 12px -6px, transparent 12px, var(--sand) 13px) repeat-x;
+    background-size:24px 24px;
+  }
+  .eyebrow{
+    font-size:13px;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--sun);font-weight:700;margin-bottom:14px;
+  }
+  header h1{
+    font-size:clamp(34px,6vw,58px);line-height:1.02;font-weight:800;
+    letter-spacing:-.02em;margin-bottom:18px;
+  }
+  header h1 span{color:var(--sun);display:block;font-weight:300;font-style:italic;
+    font-size:.6em;letter-spacing:0;}
+  .sub{font-size:18px;max-width:560px;opacity:.92}
+  .meta-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  .chip{
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);
+    padding:7px 14px;border-radius:30px;font-size:13px;font-weight:600;
+    backdrop-filter:blur(4px);
+  }
+  .tag-tent{
+    display:inline-block;background:var(--coral);color:#fff;font-size:11px;
+    font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+    padding:4px 11px;border-radius:4px;margin-top:22px;
+  }
+
+  /* ---- SECTION TITLES ---- */
+  .section{padding:50px 0 10px}
+  .kicker{
+    font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--teal);font-weight:700;margin-bottom:8px;
+  }
+  .section h2{font-size:28px;font-weight:800;letter-spacing:-.01em;margin-bottom:6px}
+  .section .lead{color:var(--muted);max-width:620px;margin-bottom:24px}
+
+  /* ---- MAP ---- */
+  #map{height:440px;border-radius:16px;border:3px solid #fff;
+    background:#aadaf0;
+    box-shadow:0 10px 40px rgba(10,61,74,.18);z-index:1}
+  .map-note{font-size:13px;color:var(--muted);margin-top:12px;text-align:center}
+
+  /* ---- ROUTE STRIP ---- */
+  .legs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+    gap:10px;margin-top:22px}
+  .leg{background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:14px;text-align:center}
+  .leg .d{font-size:12px;color:var(--coral);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+  .leg .t{font-size:22px;font-weight:800;color:var(--deep);margin:3px 0}
+  .leg .l{font-size:12px;color:var(--muted)}
+
+  /* ---- STOP CARDS ---- */
+  .stop{
+    background:#fff;border-radius:18px;overflow:hidden;margin-bottom:26px;
+    box-shadow:0 4px 24px rgba(10,61,74,.08);border:1px solid var(--line);
+  }
+  .stop-head{
+    display:flex;align-items:center;gap:16px;padding:22px 24px;
+    background:linear-gradient(100deg,var(--deep),var(--teal));color:#fff;
+  }
+  .num{
+    flex:none;width:46px;height:46px;border-radius:12px;background:var(--sun);
+    color:var(--deep);font-weight:800;font-size:20px;display:grid;place-items:center;
+  }
+  .stop-head .h-main{flex:1}
+  .stop-head h3{font-size:21px;font-weight:800;line-height:1.1}
+  .stop-head .where{font-size:13px;opacity:.85;margin-top:2px}
+  .nights{
+    flex:none;text-align:center;background:rgba(255,255,255,.15);
+    border-radius:10px;padding:8px 12px;font-size:12px;
+  }
+  .nights b{display:block;font-size:20px;font-weight:800}
+  .stop-body{padding:22px 24px}
+  .resort-line{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+    padding-bottom:16px;margin-bottom:16px;border-bottom:1px dashed var(--line);
+  }
+  .resort-line .name{font-weight:700;color:var(--deep)}
+  .star{color:var(--sun);font-weight:700}
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;
+    text-decoration:none;padding:7px 13px;border-radius:8px;transition:.15s;
+  }
+  .btn-web{background:var(--teal);color:#fff}
+  .btn-web:hover{background:var(--deep)}
+  .btn-map{background:var(--sand);color:var(--deep);border:1px solid var(--line)}
+  .btn-map:hover{border-color:var(--teal)}
+  .btn-call{background:#fff;color:var(--teal);border:1px solid var(--teal)}
+
+  .act-title{font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;margin-bottom:12px}
+  .acts{display:grid;gap:12px}
+  .act{display:flex;gap:13px;align-items:flex-start}
+  .act .ico{flex:none;width:34px;height:34px;border-radius:9px;
+    background:var(--aqua);color:var(--deep);display:grid;place-items:center;
+    font-size:17px}
+  .act .body{flex:1}
+  .act .body .a-name{font-weight:700;font-size:15px}
+  .act .body .a-name a{color:var(--teal);text-decoration:none;border-bottom:1px solid var(--aqua)}
+  .act .body .a-name a:hover{color:var(--deep)}
+  .act .body p{font-size:13.5px;color:var(--muted);margin-top:1px}
+  .a-meta{font-size:12px;color:var(--coral);font-weight:600;margin-top:2px}
+
+  /* ---- CALLOUT ---- */
+  .callout{
+    background:#fff4ed;border:1px solid #ffd9c7;border-left:4px solid var(--coral);
+    border-radius:10px;padding:16px 18px;margin:24px 0;font-size:14px;
+  }
+  .callout b{color:var(--coral)}
+  .callout.blue{background:#eef8fb;border-color:#c4e6ef;border-left-color:var(--teal)}
+  .callout.blue b{color:var(--teal)}
+
+  /* ---- DAY 1 SEQUENCE ---- */
+  .day1{display:flex;flex-wrap:wrap;align-items:stretch;gap:12px}
+  .step{flex:1;min-width:180px;background:#fff;border:1px solid var(--line);
+    border-radius:14px;padding:18px;display:flex;gap:14px;align-items:center}
+  .step .s-ico{flex:none;width:44px;height:44px;border-radius:11px;
+    background:var(--aqua);display:grid;place-items:center;font-size:22px}
+  .step .s-body b{display:block;font-size:14.5px;color:var(--deep)}
+  .step .s-body span{font-size:12.5px;color:var(--muted)}
+  .s-arrow{display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;color:var(--coral);min-width:44px}
+  @media(max-width:600px){
+    .day1{flex-direction:column}
+    .s-arrow{transform:rotate(90deg);padding:2px 0}
+  }
+
+  /* ---- FOOTER ---- */
+  footer{background:var(--deep);color:#cfe6ec;padding:40px 0;margin-top:50px;
+    text-align:center;font-size:13px;line-height:1.8}
+  footer .big{color:#fff;font-size:16px;font-weight:700;margin-bottom:6px}
+  footer a{color:var(--sun);text-decoration:none}
+
+  @media(max-width:600px){
+    .stop-head{flex-wrap:wrap}
+    .nights{order:3}
+    #map{height:340px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Verano 2026 · Florida en RV</div>
+    <h1>De Puerto Cañaveral a Key West<span>nueve días rodando por los Cayos</span></h1>
+    <p class="sub">Dos motorhomes Class A, dos familias, y la carretera más bonita de Estados Unidos sobre el mar. Este es el plan tentativo, parada por parada.</p>
+    <div class="meta-row">
+      <div class="chip">📅 2 – 11 agosto 2026</div>
+      <div class="chip">🚐 2 RV Class A (29–32')</div>
+      <div class="chip">👨‍👩‍👧‍👦 2 familias</div>
+      <div class="chip">📍 ~420 millas</div>
+    </div>
+    <div class="tag-tent">Plan tentativo · sujeto a confirmar disponibilidad</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- MAPA -->
+  <section class="section">
+    <div class="kicker">La ruta</div>
+    <h2>El recorrido completo</h2>
+    <p class="lead">Toca cada punto para ver el resort y la etapa. El tramo largo es solo el primero; dentro de los Cayos ningún salto pasa de 45 minutos.</p>
+    <div id="map"></div>
+    <p class="map-note">🗺️ Mapa interactivo — acerca, aleja y toca los marcadores</p>
+
+    <div class="legs">
+      <div class="leg"><div class="d">Etapa 1</div><div class="t">~2h</div><div class="l">Cañaveral → St. Lucie</div></div>
+      <div class="leg"><div class="d">Etapa 2</div><div class="t">~2.5h</div><div class="l">St. Lucie → Key Largo*</div></div>
+      <div class="leg"><div class="d">Etapa 3</div><div class="t">~45m</div><div class="l">Key Largo → Fiesta Key</div></div>
+      <div class="leg"><div class="d">Etapa 4</div><div class="t">~25m</div><div class="l">Fiesta Key → Marathon</div></div>
+      <div class="leg"><div class="d">Etapa 5</div><div class="t">~50m</div><div class="l">Marathon → Key West</div></div>
+    </div>
+    <p class="map-note">*Con parada en los Everglades (airboat) de camino</p>
+  </section>
+
+  <!-- DIA 1 SECUENCIA -->
+  <section class="section">
+    <div class="kicker">El día clave</div>
+    <h2>Cómo arranca el día 1 (domingo 2 ago)</h2>
+    <p class="lead">El RV no se recoge en el puerto. Hay que ir primero a Orlando por las dos unidades, y de ahí bajar al sur. Esta es la secuencia, en orden.</p>
+    <div class="day1">
+      <div class="step">
+        <div class="s-ico">🚢</div>
+        <div class="s-body"><b>Desembarco · Puerto Cañaveral</b><span>Temprano, ~7-9 AM</span></div>
+      </div>
+      <div class="s-arrow">→ ~1 h</div>
+      <div class="step">
+        <div class="s-ico">🚐</div>
+        <div class="s-body"><b>Recoger los 2 RV · Road Bear Orlando</b><span>Trámite + orientación ~1.5-2 h</span></div>
+      </div>
+      <div class="s-arrow">→ ~2 h</div>
+      <div class="step">
+        <div class="s-ico">🛏️</div>
+        <div class="s-body"><b>Noche en St. Lucie West</b><span>Llegar antes de las 7 PM</span></div>
+      </div>
+    </div>
+    <div class="callout blue" style="margin-top:20px">
+      <b>📞 Confirmar con Road Bear:</b> el horario de domingo aparece como 9 AM–4 PM en Google, pero antes vimos que cerraban domingo. Hay que verificarlo por teléfono — (407) 384-9241 — porque define si el plan funciona tal cual o hay que ajustar el día de recolección.
+    </div>
+  </section>
+
+  <!-- PARADAS -->
+  <section class="section">
+    <div class="kicker">Día por día</div>
+    <h2>Las paradas y qué hacer en cada una</h2>
+    <p class="lead">Cada resort fue elegido por sus amenidades y ubicación. Las actividades llevan liga directa para reservar o leer más.</p>
+  </section>
+
+  <!-- STOP 1 -->
+  <div class="stop">
+    <div class="stop-head">
+      <div class="num">1</div>
+      <div class="h-main">
+        <h3>St. Lucie West · noche de paso</h3>
+        <div class="where">Port St. Lucie · Domingo 2 ago</div>
+      </div>
+      <div class="nights"><b>1</b>noche</div>
+    </div>
+    <div class="stop-body">
+      <div class="resort-line">
+        <span class="name">MotorCoach Resort St. Lucie West</span>
+        <span class="star">★ 4.6</span>
+        <a class="btn btn-web" href="https://www.motorcoachresortpsl.com/" target="_blank">Sitio web ↗</a>
+        <a class="btn btn-map" href="https://maps.google.com/?cid=2749481889925446454" target="_blank">📍 Mapa</a>
+        <a class="btn btn-call" href="tel:+17723361135">📞 (772) 336-1135</a>
+      </div>
+      <p style="font-size:14px;color:var(--muted)">Resort exclusivo solo para Class A: campo de golf ejecutivo, varias albercas, pickleball y club house enorme. La idea es simple — partir el trayecto largo desde el puerto y llegar descansados a los Cayos al día siguiente. <b style="color:var(--coral)">Importante:</b> llamar antes de las 4 PM ese domingo para avisar la hora de llegada (deben entrar antes de las 7 PM).</p>
+    </div>
+  </div>
+
+  <!-- STOP 2 -->
+  <div class="stop">
+    <div class="stop-head">
+      <div class="num">2</div>
+      <div class="h-main">
+        <h3>Key Largo · la capital del buceo</h3>
+        <div class="where">Key Largo · 3 – 4 ago</div>
+      </div>
+      <div class="nights"><b>2</b>noches</div>
+    </div>
+    <div class="stop-body">
+      <div class="resort-line">
+        <span class="name">Keys Palms RV Resort</span>
+        <span class="star">★ 4.7</span>
+        <a class="btn btn-web" href="https://keyspalmsrvresort.com/" target="_blank">Sitio web ↗</a>
+        <a class="btn btn-map" href="https://maps.google.com/?cid=7570765654178903242" target="_blank">📍 Mapa</a>
+        <a class="btn btn-call" href="tel:+13054402832">📞 (305) 440-2832</a>
+      </div>
+      <p class="act-title">De camino — el día del desembarco</p>
+      <div class="acts" style="margin-bottom:18px">
+        <div class="act">
+          <div class="ico">🐊</div>
+          <div class="body">
+            <div class="a-name"><a href="https://everglades.com/airboat-rides/" target="_blank">Everglades Alligator Farm — paseo en airboat</a></div>
+            <p>El hidrodeslizador con el ventilador gigante atrás. Paseo de 20-25 min + show de caimanes + 2,000 gators. Sin reservación: llegas y te suben al siguiente bote.</p>
+            <div class="a-meta">Homestead · lleva toalla y cambio de ropa</div>
+          </div>
+        </div>
+      </div>
+      <p class="act-title">En Key Largo</p>
+      <div class="acts">
+        <div class="act">
+          <div class="ico">🤿</div>
+          <div class="body">
+            <div class="a-name"><a href="https://pennekamppark.com/snorkeling-tours/" target="_blank">John Pennekamp — tour de snorkel</a></div>
+            <p>El primer parque submarino de EUA. Tour de 2.5 hrs con tripulación especializada en niños y principiantes. Arrecifes vivos llenos de peces y tortugas.</p>
+            <div class="a-meta">Actividad estrella de Key Largo</div>
+          </div>
+        </div>
+        <div class="act">
+          <div class="ico">⛵</div>
+          <div class="body">
+            <div class="a-name"><a href="https://pennekamppark.com/glassbottom-boat/" target="_blank">Glass-bottom boat "Spirit of Pennekamp"</a></div>
+            <p>Para ver el arrecife sin mojarse: catamarán de alta velocidad con fondo de cristal. Ideal si alguien prefiere quedarse seco.</p>
+          </div>
+        </div>
+        <div class="act">
+          <div class="ico">🛶</div>
+          <div class="body">
+            <div class="a-name"><a href="https://pennekamppark.com/" target="_blank">Kayak por los manglares</a></div>
+            <p>50 millas de senderos de manglar para remar en familia. También hay un naufragio español de 1715 visible cerca de la orilla.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STOP 3 -->
+  <div class="stop">
+    <div class="stop-head">
+      <div class="num">3</div>
+      <div class="h-main">
+        <h3>Fiesta Key · una isla entera</h3>
+        <div class="where">Long Key · 5 – 6 ago</div>
+      </div>
+      <div class="nights"><b>2</b>noches</div>
+    </div>
+    <div class="stop-body">
+      <div class="resort-line">
+        <span class="name">Fiesta Key RV Resort & Marina</span>
+        <span class="star">★ 4.0</span>
+        <a class="btn btn-web" href="https://thousandtrails.com/florida/fiesta-key-rv-resort" target="_blank">Sitio web ↗</a>
+        <a class="btn btn-map" href="https://maps.google.com/?cid=15196042329167128366" target="_blank">📍 Mapa</a>
+        <a class="btn btn-call" href="tel:+13052491035">📞 (305) 249-1035</a>
+      </div>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:18px">El favorito de la familia: un resort en su propia isla, con marina, alberca, pickleball, restaurante y bar, y reunión diaria para ver el atardecer. Acomoda Class A sin problema.</p>
+      <p class="act-title">Alrededor — Islamorada</p>
+      <div class="acts">
+        <div class="act">
+          <div class="ico">🐬</div>
+          <div class="body">
+            <div class="a-name"><a href="https://www.theaterofthesea.com/" target="_blank">Theater of the Sea</a></div>
+            <p>Parque marino histórico en Islamorada con shows de delfines y leones marinos, recomendado para niños pequeños.</p>
+            <div class="a-meta">~15 min al norte</div>
+          </div>
+        </div>
+        <div class="act">
+          <div class="ico">🎣</div>
+          <div class="body">
+            <div class="a-name"><a href="https://www.robbies.com/" target="_blank">Robbie's of Islamorada — alimentar tarpones</a></div>
+            <p>Clásico de los Cayos: dar de comer a tarpones gigantes desde el muelle. Renta de kayaks y tours también.</p>
+          </div>
+        </div>
+        <div class="act">
+          <div class="ico">🌅</div>
+          <div class="body">
+            <div class="a-name">Atardecer en el resort</div>
+            <p>La reunión diaria al atardecer es parte del ambiente de Fiesta Key — los niños hacen amigos mientras el cielo cambia de color.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STOP 4 -->
+  <div class="stop">
+    <div class="stop-head">
+      <div class="num">4</div>
+      <div class="h-main">
+        <h3>Marathon · la más familiar</h3>
+        <div class="where">Marathon · 7 ago</div>
+      </div>
+      <div class="nights"><b>1</b>noche</div>
+    </div>
+    <div class="stop-body">
+      <div class="resort-line">
+        <span class="name">Sun Outdoors Marathon</span>
+        <span class="star">★ 4.3</span>
+        <a class="btn btn-web" href="https://www.sunoutdoors.com/florida/sun-outdoors-marathon" target="_blank">Sitio web ↗</a>
+        <a class="btn btn-map" href="https://maps.google.com/?cid=1667232276221413692" target="_blank">📍 Mapa</a>
+        <a class="btn btn-call" href="tel:+13052890011">📞 (305) 289-0011</a>
+      </div>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:18px">300 pies de frente de mar privado, marina con 16 muelles y alberca climatizada. El día más cargado de actividades para los niños — conviene salir temprano.</p>
+      <p class="act-title">El gran día de animales</p>
+      <div class="acts">
+        <div class="act">
+          <div class="ico">🐢</div>
+          <div class="body">
+            <div class="a-name"><a href="https://www.turtlehospital.org/" target="_blank">The Turtle Hospital</a></div>
+            <p>El primer hospital de tortugas marinas del mundo. Los niños ven tortugas en rehabilitación y dan de comer a las residentes. <b>Requiere reservación.</b></p>
+            <div class="a-meta">$27 adultos · $13 niños 4-12</div>
+          </div>
+        </div>
+        <div class="act">
+          <div class="ico">🐬</div>
+          <div class="body">
+            <div class="a-name"><a href="https://dolphins.org/" target="_blank">Dolphin Research Center</a></div>
+            <p>Delfines y leones marinos en Grassy Key, con sesiones narradas y encuentros de nado. Centro educativo sin fines de lucro.</p>
+          </div>
+        </div>
+        <div class="act">
+          <div class="ico">🏖️</div>
+          <div class="body">
+            <div class="a-name"><a href="https://www.floridastateparks.org/parks-and-trails/bahia-honda-state-park" target="_blank">Bahía Honda State Park</a></div>
+            <p>La mejor playa de los Cayos: arena blanca entre el Atlántico y el Golfo. Llegar temprano — cierran el acceso si se llena.</p>
+            <div class="a-meta">$8 por vehículo</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STOP 5 -->
+  <div class="stop">
+    <div class="stop-head">
+      <div class="num">5</div>
+      <div class="h-main">
+        <h3>Key West · el gran final</h3>
+        <div class="where">Key West · 8 – 10 ago</div>
+      </div>
+      <div class="nights"><b>3</b>noches</div>
+    </div>
+    <div class="stop-body">
+      <div class="resort-line">
+        <span class="name">Bluewater Key RV Resort</span>
+        <span class="star">★ 4.4</span>
+        <a class="btn btn-web" href="https://www.bluewaterkey.com/" target="_blank">Sitio web ↗</a>
+        <a class="btn btn-map" href="https://maps.google.com/?cid=17042095690894546080" target="_blank">📍 Mapa</a>
+        <a class="btn btn-call" href="tel:+13057452494">📞 (305) 745-2494</a>
+      </div>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:18px">Máxima exclusividad a ~10 min de Key West. Cada sitio con su propio tiki hut y muelle. Base perfecta para tres días explorando la isla con Uber.</p>
+      <p class="act-title">Lo imperdible</p>
+      <div class="acts">
+        <div class="act">
+          <div class="ico">🌇</div>
+          <div class="body">
+            <div class="a-name"><a href="https://www.mallorysquare.com/" target="_blank">Mallory Square · Sunset Celebration</a></div>
+            <p>Cada tarde: malabaristas, músicos y artistas mientras el sol se mete en el Golfo. Conch fritters y helado de los vendedores. Gratis.</p>
+            <div class="a-meta">Tradición nocturna · imperdible</div>
+          </div>
+        </div>
+        <div class="act">
+          <div class="ico">🐱</div>
+          <div class="body">
+            <div class="a-name"><a href="https://www.hemingwayhome.com/" target="_blank">Ernest Hemingway Home</a></div>
+            <p>La casa y jardines del escritor, con los famosos gatos de seis dedos descendientes de los suyos. Encanta a niños y adultos.</p>
+          </div>
+        </div>
+        <div class="act">
+          <div class="ico">🏰</div>
+          <div class="body">
+            <div class="a-name"><a href="https://www.floridastateparks.org/parks-and-trails/fort-zachary-taylor-historic-state-park" target="_blank">Fort Zachary Taylor</a></div>
+            <p>Fuerte histórico con cañones reales y la mejor playa de Key West para nadar y hacer snorkel.</p>
+          </div>
+        </div>
+        <div class="act">
+          <div class="ico">🐠</div>
+          <div class="body">
+            <div class="a-name"><a href="https://www.keywestaquarium.com/" target="_blank">Key West Aquarium</a></div>
+            <p>Touch tank donde los niños pueden acariciar una mantarraya. Una de las atracciones más antiguas de la isla.</p>
+          </div>
+        </div>
+        <div class="act">
+          <div class="ico">🦋</div>
+          <div class="body">
+            <div class="a-name"><a href="https://www.keywestbutterfly.com/" target="_blank">Butterfly & Nature Conservatory</a></div>
+            <p>Cientos de mariposas vivas y aves tropicales en un invernadero. Tranquilo y mágico para los más pequeños.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AVISOS -->
+  <section class="section">
+    <div class="kicker">Antes de reservar</div>
+    <h2>Pendientes por confirmar</h2>
+    <div class="callout">
+      <b>⚠️ Disponibilidad sin confirmar.</b> Ninguno de los resorts está reservado todavía. En verano los Cayos se llenan, y necesitamos <b>2 espacios juntos para Class A</b> en cada parada — hay que llamar a cada uno para confirmar antes de cerrar el plan.
+    </div>
+    <div class="callout blue">
+      <b>🚐 Recolección de los RV.</b> Road Bear RV (Orlando) cierra domingos. Como el desembarco es domingo 2 de agosto, hay que confirmar con ellos directamente cómo resolver la recolección ese día. Tel: (407) 384-9241.
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="big">🌴 Viaje en RV · Florida Keys 2026</div>
+    <div>Vuelos confirmados: Aeroméxico Business · MEX–MCO 22 jul · regreso 11 ago · conf. KGFJPT</div>
+    <div>Crucero: Star of the Seas · Puerto Cañaveral · 26 jul – 2 ago</div>
+    <div style="margin-top:10px;opacity:.7">Plan tentativo — sujeto a confirmar disponibilidad de RV parks</div>
+  </div>
+</footer>
+
+<script>
+  var stops = [
+    {n:"🚢 Puerto Cañaveral", d:"Desembarco · 2 ago AM", c:[28.4143,-80.6319], color:"#ffc24b"},
+    {n:"🚐 Road Bear RV · Orlando", d:"Recoger los 2 RV · 2 ago", c:[28.5522,-81.4258], color:"#ffc24b"},
+    {n:"🐊 Everglades Alligator Farm", d:"Airboat · de camino", c:[25.3935,-80.5008], color:"#ff7a59"},
+    {n:"1 · MotorCoach St. Lucie West", d:"Noche de paso · 2 ago", c:[27.3332,-80.4022], color:"#1789a6"},
+    {n:"2 · Keys Palms RV Resort", d:"Key Largo · 3-4 ago", c:[25.1469,-80.3956], color:"#1789a6"},
+    {n:"3 · Fiesta Key RV Resort", d:"Long Key · 5-6 ago", c:[24.8416,-80.7929], color:"#1789a6"},
+    {n:"4 · Sun Outdoors Marathon", d:"Marathon · 7 ago", c:[24.7685,-80.9434], color:"#1789a6"},
+    {n:"5 · Bluewater Key RV Resort", d:"Key West · 8-10 ago", c:[24.6238,-81.6003], color:"#0a3d4a"}
+  ];
+
+  var map = L.map('map', {scrollWheelZoom:false}).setView([26.0,-80.6], 7);
+
+  var tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+    attribution:'&copy; OpenStreetMap &copy; CARTO', maxZoom:19, crossOrigin:true
+  });
+  // Respaldo: si CARTO no carga, usar OpenStreetMap estándar
+  tiles.on('tileerror', function(){
+    if(!map._fellBack){
+      map._fellBack = true;
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        attribution:'&copy; OpenStreetMap', maxZoom:19, crossOrigin:true
+      }).addTo(map);
+    }
+  });
+  tiles.addTo(map);
+
+  var latlngs = [];
+  stops.forEach(function(s){
+    latlngs.push(s.c);
+    var icon = L.divIcon({
+      className:'',
+      html:'<div style="background:'+s.color+';width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>',
+      iconSize:[22,22], iconAnchor:[11,22]
+    });
+    L.marker(s.c,{icon:icon}).addTo(map)
+      .bindPopup('<b>'+s.n+'</b><br><span style="color:#5e7479;font-size:12px">'+s.d+'</span>');
+  });
+
+  // Route line: Cañaveral -> Road Bear (recoger RV) -> St Lucie -> Key Largo -> ...
+  var routeOrder = [stops[0].c, stops[1].c, stops[3].c, stops[4].c, stops[5].c, stops[6].c, stops[7].c];
+  L.polyline(routeOrder, {color:'#ff7a59', weight:3, opacity:.7, dashArray:'6,8'}).addTo(map);
+
+  map.fitBounds(L.latLngBounds(latlngs).pad(0.15));
+
+  // Forzar re-render correcto del mapa una vez que la página acomoda el layout
+  setTimeout(function(){ map.invalidateSize(); }, 300);
+  window.addEventListener('load', function(){ map.invalidateSize(); });
+</script>
+
+</body>
+</html>
